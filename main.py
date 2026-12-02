@@ -4,9 +4,10 @@ try:
     from analysis import (
         concentrazione_media,
         misurazioni_superiori_e_superamento_medio,
+        stazione_maggior_superamenti,
     )
 except ImportError:
-    # Stub provvisori per test indipendenti su branch 'interface'
+    # Stub provvisori per test indipendenti sul branch 'interface'
     def concentrazione_media(misurazioni: list[dict]) -> list[dict]:
         return [
             {"station": "S01", "mean_pm10": 50.0},
@@ -25,6 +26,9 @@ except ImportError:
         }
         stazione = misurazioni[0]["station"] if misurazioni else ""
         return valori_prova.get(stazione, (0, 0.0))
+
+    def stazione_maggior_superamenti(statistiche_stazioni: list[dict]) -> str:
+        return "S02"
 
 
 def leggi_misurazioni(percorso_file: str) -> list[dict]:
@@ -59,15 +63,6 @@ def filtra_per_data(
             continue
         filtrate.append(m)
     return filtrate
-
-
-def trova_stazione_max_superamenti(risultati: list[dict]) -> str:
-    """Restituisce la stazione con più superamenti (a parità, ordine alfabetico)."""
-    migliore = min(
-        risultati,
-        key=lambda r: (-r["n_exceedances"], r["station"]),
-    )
-    return migliore["station"]
 
 
 def stampa_risultati(risultati: list[dict], stazione_max: str) -> None:
@@ -114,10 +109,8 @@ def main() -> None:
         print("Nessuna misurazione trovata nell'intervallo selezionato.")
         return
 
-    # 1. Calcolo concentrazione media per stazione
     medie_stazioni = concentrazione_media(misurazioni_filtrate)
 
-    # 2. Per ogni stazione, calcolo superamenti e superamento medio
     risultati = []
     for elemento in medie_stazioni:
         stazione = elemento["station"]
@@ -138,10 +131,8 @@ def main() -> None:
             "mean_excess": sup_medio,
         })
 
-    # 3. Stazione con maggior numero di superamenti
-    stazione_max = trova_stazione_max_superamenti(risultati)
+    stazione_max = stazione_maggior_superamenti(risultati)
 
-    # 4. Output a terminale e salvataggio CSV
     stampa_risultati(risultati, stazione_max)
 
     percorso_output = input("\nPercorso del file di output CSV: ").strip()
